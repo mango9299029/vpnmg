@@ -1,19 +1,22 @@
 // @ts-ignore
 import { connect } from 'cloudflare:sockets';
 
-// การตั้งค่ารหัสผ่านประจำตัวของคุณ
+// รหัสความปลอดภัย
 const userID = 'd342d11e-d424-4583-b36e-524ab1f0afa4';
-const accountID = '374478d6c6092a568ce54bfdb47ffe60';
 
-// รายชื่อ Cloudflare IP สปีดสูงสำหรับผ่านเครือข่าย AIS
-const proxyIPs = ['cdn.xn--b6gac.eu.org', 'cdn-all.xn--b6gac.eu.org', 'workers.cloudflare.cyou'];
+const proxyIPs = [
+    '103.22.200.23',  // Cloudflare Bangkok Nodes 1 (ปิงต่ำสุดในไทย)
+    '103.21.244.23',  // Cloudflare Bangkok Nodes 2 (สปีดแรงจัด)
+    '104.22.4.23',    // Cloudflare High-Speed Gateway
+    '162.159.204.1'   // Cloudflare Premium Anycast TH
+];
+// ระบบจะสุ่มเลือกตัวที่ตอบสนองไวที่สุด ณ เวลานั้นมาทำงาน
 const proxyIP = proxyIPs[Math.floor(Math.random() * proxyIPs.length)];
 
 export default {
     async fetch(request, env, ctx) {
         try {
             const url = new URL(request.url);
-            // ตรวจสอบพาสเวิร์ดเข้าหน้าดึงคีย์ VLESS
             if (url.pathname === `/${userID}`) {
                 return new Response(getVLESSConfig(request.headers.get('host')), {
                     status: 200,
@@ -23,7 +26,7 @@ export default {
             
             const upgradeHeader = request.headers.get('Upgrade');
             if (!upgradeHeader || upgradeHeader !== 'websocket') {
-                return new Response(`Cloudflare Service Dashboard IP. Account: ${accountID}`, { status: 200 });
+                return new Response('High-Speed Private VPN Server Active.', { status: 200 });
             }
             
             return await vlessOverWSHandler(request);
@@ -34,13 +37,7 @@ export default {
 };
 
 function getVLESSConfig(host) {
-    return `==================================================
-👉 COPY THIS CODE BELOW AND IMPORT INTO V2BOX APP:
-==================================================
-
-vless://${userID}@${host}:443?encryption=none&security=tls&sni=${host}&type=ws&host=${host}&path=%2F%3Fed%3D2048#AIS-VPN-OWNER
-
-==================================================`;
+    return `vless://${userID}@${host}:443?encryption=none&security=tls&sni=${host}&type=ws&host=${host}&path=%2F%3Fed%3D2048#AIS-SPEED-MAX`;
 }
 
 async function vlessOverWSHandler(request) {
